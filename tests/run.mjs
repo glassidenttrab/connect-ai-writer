@@ -6,11 +6,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caiw-test-'));
-const imp = (f) => import(path.join(KIT, f));
+const imp = (f) => import(pathToFileURL(path.join(KIT, f)).href);
 const CFG = await imp('lib/config.mjs');
 const PF = await imp('lib/postfile.mjs');
 const CK = await imp('lib/check.mjs');
@@ -307,11 +307,11 @@ else {
   ok('fill-crop: frames fill the card, the face stays whole (centred, or off-centre near an edge), x= to choose, caption on a soft shadow');
 }
 {
-  const {naverTests} = await import(path.join(KIT, 'tests', 'naver.mjs'));
+  const {naverTests} = await imp('tests/naver.mjs');
   await naverTests({ok, assert, imp, tmp});
-  const {skillTests} = await import(path.join(KIT, 'tests', 'skills.mjs'));
+  const {skillTests} = await imp('tests/skills.mjs');
   await skillTests({ok, skip, assert, imp, tmp, KIT, findChrome});
-  const {v03Tests} = await import(path.join(KIT, 'tests', 'v03.mjs'));
+  const {v03Tests} = await imp('tests/v03.mjs');
   await v03Tests({ok, skip, assert, imp, tmp, KIT, findChrome});
 }
 if (!hasFfmpeg()) skip('frames from a video (no ffmpeg)');
