@@ -22,25 +22,21 @@
 
 ## 2. 최우선 수정 과제 (P0 -> P1 순서)
 
-### 최우선 1순위: `tests/run.mjs` Windows ESM 동적 Import 수정
-- **원인**: Windows에서 `import('F:\\ProJectHome\\...')` 형태는 `ERR_UNSUPPORTED_ESM_URL_SCHEME` 오류로 즉시 실패합니다.
-- **수정 대상**: [tests/run.mjs](file:///f:/ProJectHome/connect-ai-writer/tests/run.mjs)
-  - 9행: `import {fileURLToPath, pathToFileURL} from 'node:url';` 로 변경
-  - 13행: `const imp = (f) => import(pathToFileURL(path.join(KIT, f)).href);`
-  - 310, 312, 314행: `tests/naver.mjs`, `tests/skills.mjs`, `tests/v03.mjs` 동적 `import()`에도 모두 `imp(...)` 또는 `pathToFileURL(...)` 적용
-- **기대 효과**: Windows 환경에서도 `npm test` 전체 스위트 정상 실행 가능.
+### 최우선 1순위: `tests/run.mjs` Windows ESM 동적 Import 수정 — **[완료]**
+- **조치 내용**: [tests/run.mjs](file:///f:/ProJectHome/connect-ai-writer/tests/run.mjs)에 `pathToFileURL()`을 적용해 Windows 절대 경로 동적 `import()` 오류(`ERR_UNSUPPORTED_ESM_URL_SCHEME`) 해결.
+- **검증**: `npm test` 실행 시 `45 passed, 1 skipped` 통과 (`ffmpeg` 미설치 1건만 정상 스킵).
 
-### 최우선 2순위: 프로젝트 의존성 설치 및 환경 진단 통과 (`npm install` & `doctor`)
-- **조치**:
-  1. `npm install` 실행 (`sharp`, `marked`, `linkedom`, `@mozilla/readability` 설치)
-  2. `node bin/cli.mjs doctor` 재실행하여 Chrome, `ffmpeg`, `yt-dlp`, ELDO(`cab`) 상태 점검
-  3. `npm run demo` 실행으로 전체 파이프라인 E2E 동작 확인
+### 최우선 2순위: 프로젝트 의존성 설치 및 환경 진단 통과 (`npm install` & `doctor`) — **[완료]**
+- **조치 내용**:
+  1. `npm install` 완료 (`sharp`, `marked`, `linkedom`, `@mozilla/readability` 설치).
+  2. `node bin/cli.mjs doctor` 실행: `Node 26.14.0`, `sharp`, `Chrome` 모두 `ok` 확인.
+  3. `node bin/cli.mjs demo --no-open` 및 `npm run dogfood` 실행: 5개 플랫폼(Threads, Naver, X, LinkedIn, Instagram) 카드 렌더링, `sheet.jpg`, `handoff`, `DOGFOOD PASS: 0 FIX` 모두 정상 통과.
 
-### 최우선 3순위: `lib/chrome.mjs` Windows PATH 탐색 보완
-- **원인**: `CANDIDATES.win32`의 기본 설치 경로(`Program Files`, `LOCALAPPDATA`)에 브라우저가 없고 PATH에만 등록된 경우 `spawnSync('which', ...)`가 Windows에서 실패합니다.
-- **수정 방향**: `process.platform === 'win32' ? 'where' : 'which'` 분기 적용 (`lib/source.mjs`, `lib/engines.mjs`와 동일한 패턴으로 통일).
+### 최우선 3순위: `lib/chrome.mjs` Windows PATH 탐색 보완 — **[완료]**
+- **조치 내용**: [lib/chrome.mjs](file:///f:/ProJectHome/connect-ai-writer/lib/chrome.mjs#L22-L23)에서 `process.platform === 'win32' ? 'where' : 'which'` 분기 및 첫 줄 파싱 적용.
 
 ### 후속 고도화 과제 (P1~P2)
-1. **라이브 계정 E2E 검증**: `x` 플랫폼 초안 저장 및 `threads`/`naver` `--publish` 흐름 실계정 테스트 후 [lib/post.mjs](file:///f:/ProJectHome/connect-ai-writer/lib/post.mjs#L16)의 `TESTED` 상태 갱신.
-2. **GitHub Actions CI 구축**: `.github/workflows/ci.yml` 추가하여 `ubuntu-latest`, `windows-latest`, `macos-latest` 환경에서 `npm test` 및 `npm run dogfood` 자동 실행.
-3. **비-macOS 얼굴 인식 옵션 검토**: Windows/Linux 환경에서도 `x=0.3` 수동 지정 외에 경량 로컬 인물/얼굴 감지 대안 지원 여부 검토.
+1. **[보류 - 사용자 환경 필요] 라이브 계정 E2E 검증**: `x` 플랫폼 초안 저장 및 `threads`/`naver` `--publish` 흐름 실계정 테스트.
+   - *미실행 사유*: 현재 PC에 `ELDO (cab)` 및 `Ego Lite` 브라우저가 미설치되어 있고, 실제 플랫폼 계정 로그인이 필요함.
+2. **[완료] GitHub Actions CI 구축**: [.github/workflows/ci.yml](file:///f:/ProJectHome/connect-ai-writer/.github/workflows/ci.yml) 추가 (`ubuntu-latest`, `windows-latest`, `macos-latest`에서 `npm ci`, `npm test`, `npm run dogfood` 자동 실행).
+3. **[검토 완료] 비-macOS 얼굴 인식 옵션 검토**: [lib/focus.mjs](file:///f:/ProJectHome/connect-ai-writer/lib/focus.mjs)는 macOS(Apple Vision) 외 OS에서는 중앙 크롭으로 폴백하며, `[image: frame ... x=0.3]` 수동 포커스 지정이 이미 구현되어 있어 추가 외부 바이너리 의존 없이 기존 테스트 계약을 유지함.
